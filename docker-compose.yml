@@ -1,0 +1,61 @@
+version: '3.8'
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: artaku_mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpassword
+      MYSQL_DATABASE: artaku_db
+      MYSQL_USER: artaku_user
+      MYSQL_PASSWORD: artaku_password
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    networks:
+      - artaku_network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "artaku_user", "-partaku_password"]
+      timeout: 20s
+      retries: 10
+      interval: 10s
+      start_period: 30s
+
+  backend:
+    build: ./backend
+    container_name: artaku_backend
+    environment:
+      - DATABASE_URL=mysql+pymysql://artaku_user:artaku_password@mysql:3306/artaku_db
+    ports:
+      - "8000:8000"
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - artaku_network
+    volumes:
+      - ./backend:/app
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    container_name: artaku_frontend
+    environment:
+      - FLASK_ENV=development
+      - API_BASE_URL=http://backend:8000
+    ports:
+      - "5000:5000"
+    depends_on:
+      - backend
+    networks:
+      - artaku_network
+    volumes:
+      - ./frontend:/app
+
+volumes:
+  mysql_data:
+
+networks:
+  artaku_network:
+    driver: bridge

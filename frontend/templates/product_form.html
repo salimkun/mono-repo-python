@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+
+{% block title %}
+    {% if product %}Edit Produk{% else %}Tambah Produk Baru{% endif %} - Artaku
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h4 class="mb-0">
+                    <i class="fas fa-{{ 'edit' if product else 'plus' }} me-2"></i>
+                    {% if product %}Edit Produk{% else %}Tambah Produk Baru{% endif %}
+                </h4>
+            </div>
+            <div class="card-body">
+                <form method="POST">
+                    <div class="mb-3">
+                        <label for="name" class="form-label">Nama Produk <span class="text-danger">*</span></label>
+                        <input type="text" 
+                               class="form-control" 
+                               id="name" 
+                               name="name" 
+                               value="{{ product.name if product else '' }}"
+                               required 
+                               maxlength="100"
+                               placeholder="Masukkan nama produk">
+                        <div class="form-text">Maksimal 100 karakter</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="price" class="form-label">Harga <span class="text-danger">*</span></label>
+                        <div class="input-group">
+                            <span class="input-group-text">Rp</span>
+                            <input type="number" 
+                                   class="form-control" 
+                                   id="price" 
+                                   name="price" 
+                                   value="{{ product.price if product else '' }}"
+                                   required 
+                                   min="0.01" 
+                                   step="0.01"
+                                   placeholder="Masukkan harga (contoh: 10000)"
+                                   inputmode="numeric">
+                        </div>
+                        <div class="form-text">Harga harus lebih dari 0. Contoh: 10000 untuk Rp 10.000</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="quantity" class="form-label">Jumlah Stok <span class="text-danger">*</span></label>
+                        <input type="number" 
+                               class="form-control" 
+                               id="quantity" 
+                               name="quantity" 
+                               value="{{ product.quantity if product else '' }}"
+                               required 
+                               min="0" 
+                               step="1"
+                               placeholder="0">
+                        <div class="form-text">Jumlah stok harus 0 atau lebih</div>
+                    </div>
+
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                        <a href="{{ url_for('index') }}" class="btn btn-secondary me-md-2">
+                            <i class="fas fa-arrow-left me-1"></i>Kembali
+                        </a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-save me-1"></i>
+                            {% if product %}Update Produk{% else %}Simpan Produk{% endif %}
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        {% if product %}
+        <div class="card mt-3">
+            <div class="card-header">
+                <h6 class="mb-0">Informasi Produk</h6>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <strong>ID Produk:</strong> {{ product.id }}
+                    </div>
+                    <div class="col-md-6">
+                        <strong>Total Nilai:</strong> 
+                        <span class="text-primary fw-bold">
+                            Rp {{ "{:,.0f}".format(product.price * product.quantity) }}
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Format input harga saat blur (keluar dari field)
+    document.getElementById('price').addEventListener('blur', function(e) {
+        let value = e.target.value;
+        if (value && !isNaN(value)) {
+            // Format ke 2 desimal
+            e.target.value = parseFloat(value).toFixed(2);
+        }
+    });
+
+    // Real-time validation untuk harga
+    document.getElementById('price').addEventListener('input', function(e) {
+        let value = e.target.value;
+        // Hapus karakter non-numeric kecuali titik
+        value = value.replace(/[^0-9.]/g, '');
+        // Pastikan hanya ada satu titik
+        let parts = value.split('.');
+        if (parts.length > 2) {
+            value = parts[0] + '.' + parts.slice(1).join('');
+        }
+        e.target.value = value;
+    });
+
+    // Validasi form
+    document.querySelector('form').addEventListener('submit', function(e) {
+        const name = document.getElementById('name').value.trim();
+        const price = parseFloat(document.getElementById('price').value);
+        const quantity = parseInt(document.getElementById('quantity').value);
+
+        if (!name) {
+            alert('Nama produk harus diisi!');
+            e.preventDefault();
+            return;
+        }
+
+        if (isNaN(price) || price <= 0) {
+            alert('Harga harus lebih dari 0!');
+            e.preventDefault();
+            return;
+        }
+
+        if (isNaN(quantity) || quantity < 0) {
+            alert('Jumlah stok tidak boleh negatif!');
+            e.preventDefault();
+            return;
+        }
+    });
+</script>
+{% endblock %}
+
+
